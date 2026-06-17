@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>تحدي تيك توك الاحترافي</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* شريط التحكم العلوي */
+        .header {
+            background-color: #1e1e1e;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #333;
+            height: 8vh;
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-size: 1.1rem;
+        }
+
+        .reset-btn {
+            background-color: #ff3b30;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        /* شبكة المربعات */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 4px;
+            padding: 4px;
+            height: 92vh;
+            background-color: #1a1a1a;
+        }
+
+        .country-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            position: relative;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .country-card:active {
+            filter: brightness(1.1);
+        }
+
+        /* زر الإعدادات الصغير داخل كل مربع */
+        .settings-icon {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: #fff;
+            z-index: 5;
+        }
+
+        /* العداد الرقمي الكبير */
+        .counter {
+            font-size: 3.5rem;
+            font-weight: 900;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            justify-content: center;
+        }
+
+        /* منطقة الهدايا المرفوعة */
+        .gift-box {
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2px;
+        }
+
+        .gift-preview {
+            max-height: 100%;
+            max-width: 60px;
+            object-fit: contain;
+        }
+
+        /* شريط معلومات البلد */
+        .country-info {
+            background-color: rgba(0, 0, 0, 0.5);
+            width: 100%;
+            padding: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        /* النافذة المنبثقة للإعدادات (Modal) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: #2c2c2c;
+            padding: 20px;
+            border-radius: 10px;
+            width: 85%;
+            max-width: 400px;
+            direction: rtl;
+        }
+
+        .modal-content h3 { margin-bottom: 15px; }
+
+        .modal-content input[type="text"], .modal-content input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 12px;
+            border-radius: 5px;
+            border: 1px solid #444;
+            background: #1e1e1e;
+            color: #fff;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .modal-buttons button {
+            flex: 1; padding: 10px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;
+        }
+
+        .save-btn { background: #4cd137; color: white; }
+        .close-btn { background: #718093; color: white; }
+
+        /* مصفوفة الألوان المبهجة للبث المباشر */
+        .bg-1 { background-color: #00a8ff; } .bg-2 { background-color: #4cd137; }
+        .bg-3 { background-color: #fbc531; } .bg-4 { background-color: #9c88ff; }
+        .bg-5 { background-color: #e84118; } .bg-6 { background-color: #487eb0; }
+        .bg-7 { background-color: #00cec9; } .bg-8 { background-color: #6c5ce7; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>تحدي تصفير العدادات التفاعلي 👑</h1>
+        <button class="reset-btn" onclick="resetCounters()">إعادة البداية (0)</button>
+    </div>
+
+    <div class="grid-container" id="gridContainer">
+        </div>
+
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <h3>تعديل بيانات المربع</h3>
+            <label>اسم البلد:</label>
+            <input type="text" id="modalCountryName">
+            
+            <label>علم البلد (إيموجي):</label>
+            <input type="text" id="modalCountryFlag">
+            
+            <label>صورة الهدية (من جهازك):</label>
+            <input type="file" id="modalGiftFile" accept="image/*">
+            
+            <div class="modal-buttons">
+                <button class="save-btn" onclick="saveCountrySettings()">حفظ التعديلات</button>
+                <button class="close-btn" onclick="closeModal()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // البيانات الافتراضية الأولية في حال تشغيل التطبيق لأول مرة
+        const defaultCountries = [
+            { id: 1, name: "الجزائر", flag: "🇩🇿", count: 0, gift: "", bg: "bg-1" },
+            { id: 2, name: "السعودية", flag: "🇸🇦", count: 0, gift: "", bg: "bg-2" },
+            { id: 3, name: "المغرب", flag: "🇲🇦", count: 0, gift: "", bg: "bg-3" },
+            { id: 4, name: "مصر", flag: "🇪🇬", count: 0, gift: "", bg: "bg-4" },
+            { id: 5, name: "العراق", flag: "🇮🇶", count: 0, gift: "", bg: "bg-5" },
+            { id: 6, name: "سوريا", flag: "🇸🇾", count: 0, gift: "", bg: "bg-6" },
+            { id: 7, name: "تونس", flag: "🇹🇳", count: 0, gift: "", bg: "bg-7" },
+            { id: 8, name: "الإمارات", flag: "🇦🇪", count: 0, gift: "", bg: "bg-8" }
+        ];
+
+        let countries = JSON.parse(localStorage.getItem('koly_app_data')) || defaultCountries;
+        let activeEditId = null;
+
+        // دالة بناء وعرض المربعات بشكل ديناميكي خفيف جداً
+        function renderGrid() {
+            const container = document.getElementById('gridContainer');
+            container.innerHTML = '';
+
+            countries.forEach(country => {
+                const card = document.createElement('div');
+                card.className = `country-card ${country.bg}`;
+                // حدث النقر لزيادة العداد (تم فصله عن زر الإعدادات لمنع التداخل)
+                card.setAttribute('onclick', `incrementCount(${country.id}, event)`);
+
+                // زر الإعدادات
+                const setIcon = document.createElement('div');
+                setIcon.className = 'settings-icon';
+                setIcon.innerText = '⚙️ تعديل';
+                setIcon.setAttribute('onclick', `openModal(${country.id}, event)`);
+                card.appendChild(setIcon);
+
+                // العداد
+                const counter = document.createElement('div');
+                counter.className = 'counter';
+                counter.id = `counter-${country.id}`;
+                counter.innerText = country.count;
+                card.appendChild(counter);
+
+                // صندوق الهدية
+                const giftBox = document.createElement('div');
+                giftBox.className = 'gift-box';
+                if (country.gift) {
+                    const img = document.createElement('img');
+                    img.src = country.gift;
+                    img.className = 'gift-preview';
+                    giftBox.appendChild(img);
+                }
+                card.appendChild(giftBox);
+
+                // معلومات البلد أسفل الكرت
+                const info = document.createElement('div');
+                info.className = 'country-info';
+                info.innerHTML = `<span class="flag">${country.flag}</span><span>${country.name}</span>`;
+                card.appendChild(info);
+
+                container.appendChild(card);
+            });
+        }
+
+        // زيادة العداد بمقدار 1 وحفظه فوراً لمنع الضياع
+        function incrementCount(id, event) {
+            // منع تفعيل الزيادة إذا كان النقر على زر التعديل نفسه
+            if (event.target.classList.contains('settings-icon')) return;
+
+            const country = countries.find(c => c.id === id);
+            country.count++;
+            document.getElementById(`counter-${id}`).innerText = country.count;
+            saveToStorage();
+        }
+
+        // فتح نافذة الإعدادات الخاصة ببلد معين
+        function openModal(id, event) {
+            event.stopPropagation(); // منع زيادة العداد عند الضغط على زر التعديل
+            activeEditId = id;
+            const country = countries.find(c => c.id === id);
+            
+            document.getElementById('modalCountryName').value = country.name;
+            document.getElementById('modalCountryFlag').value = country.flag;
+            document.getElementById('modalGiftFile').value = ''; // تصفير حقل الملفات للرفع الجديد
+            
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('settingsModal').style.display = 'none';
+            activeEditId = null;
+        }
+
+        // معالجة وحفظ تعديلات البلد مع تحويل الصورة لنص خفيف (Base64) لحفظها في الهاتف
+        function saveCountrySettings() {
+            const country = countries.find(c => c.id === activeEditId);
+            country.name = document.getElementById('modalCountryName').value;
+            country.flag = document.getElementById('modalCountryFlag').value;
+
+            const fileInput = document.getElementById('modalGiftFile');
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    country.gift = e.target.result; // حفظ الصورة كبيانات محلية ثابته
+                    completeSaving();
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                completeSaving();
+            }
+        }
+
+        function completeSaving() {
+            saveToStorage();
+            renderGrid();
+            closeModal();
+        }
+
+        // زر إعادة البداية: تصفير العدادات فقط دون المسح
+        function resetCounters() {
+            if (confirm("هل تريد تصفير جميع العدادات والبدء من جديد؟")) {
+                countries.forEach(c => c.count = 0);
+                saveToStorage();
+                renderGrid();
+            }
+        }
+
+        // الحفظ الآمن في ذاكرة الهاتف المحلية
+        function saveToStorage() {
+            localStorage.setItem('koly_app_data', JSON.stringify(countries));
+        }
+
+        // تشغيل البناء لأول مرة عند فتح التطبيق
+        renderGrid();
+    </script>
+</body>
+</html>
+
